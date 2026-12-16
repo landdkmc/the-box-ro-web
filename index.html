@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<meta name="apple-mobile-web-app-title" content="The box Ro">
+	<meta name="theme-color" content="#0e111a">
+	<link rel="manifest" href="manifest.webmanifest">
+	<link rel="icon" type="image/png" href="icon.png">
+	<link rel="apple-touch-icon" href="icon.png">
+	<title>The box Ro · Online</title>
+	<style>
+		* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+		html, body {
+			position: fixed;
+			inset: 0;
+			margin: 0; padding: 0;
+			width: 100%; height: 100%;
+			width: 100dvw; height: 100dvh;
+			background: #0b0e18;
+			color: #f6f1e3;
+			font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+			overflow: hidden;
+			touch-action: none;
+			user-select: none;
+			-webkit-user-select: none;
+		}
+		#canvas {
+			position: fixed;
+			inset: 0;
+			display: block;
+			width: 100%;
+			height: 100%;
+			outline: none;
+		}
+		#fs-btn {
+			position: fixed;
+			top: max(8px, env(safe-area-inset-top));
+			right: max(10px, env(safe-area-inset-right));
+			z-index: 15;
+			display: none;
+			align-items: center;
+			gap: 6px;
+			padding: 7px 14px;
+			border-radius: 999px;
+			border: 1.5px solid rgba(242, 203, 118, 0.85);
+			background: rgba(16, 22, 42, 0.88);
+			color: #ffe59e;
+			font-size: 13px;
+			font-weight: 700;
+			cursor: pointer;
+			box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+			backdrop-filter: blur(4px);
+		}
+		#fs-btn:active {
+			transform: scale(0.96);
+		}
+		#loader-overlay {
+			position: fixed; inset: 0;
+			display: flex; flex-direction: column;
+			align-items: center; justify-content: center;
+			background: radial-gradient(circle at 50% 36%, #202a4a 0%, #0b0e18 75%);
+			z-index: 20;
+			padding: 24px;
+			transition: opacity 0.35s ease;
+		}
+		#loader-card {
+			width: min(460px, 92vw);
+			background: rgba(18, 23, 38, 0.92);
+			border: 1.5px solid rgba(235, 194, 107, 0.55);
+			border-radius: 16px;
+			padding: 26px 24px 22px;
+			box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+			text-align: center;
+		}
+		#loader-icon {
+			width: 84px; height: 84px;
+			border-radius: 18px;
+			border: 2px solid rgba(242, 203, 118, 0.7);
+			box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+			margin-bottom: 12px;
+			object-fit: cover;
+		}
+		#loader-title {
+			font-size: 23px; font-weight: 800;
+			letter-spacing: 0.4px;
+			color: #ffe29a;
+			margin: 0 0 4px;
+		}
+		#loader-sub {
+			font-size: 13px;
+			color: #b8c2dc;
+			margin: 0 0 18px;
+		}
+		#bar-track {
+			width: 100%; height: 14px;
+			background: rgba(255, 255, 255, 0.09);
+			border: 1px solid rgba(235, 194, 107, 0.35);
+			border-radius: 999px;
+			overflow: hidden;
+			margin-bottom: 10px;
+		}
+		#bar-fill {
+			width: 0%; height: 100%;
+			background: linear-gradient(90deg, #d89b3c 0%, #ffe083 55%, #f5b642 100%);
+			border-radius: 999px;
+			transition: width 0.12s linear;
+		}
+		#loader-status {
+			font-size: 13px;
+			color: #e9e4d4;
+			min-height: 19px;
+		}
+		#loader-tip {
+			margin-top: 14px;
+			font-size: 11.5px;
+			color: #8f9bb9;
+			line-height: 1.45;
+		}
+		#loader-error {
+			display: none;
+			margin-top: 12px;
+			padding: 10px 12px;
+			border-radius: 8px;
+			background: rgba(160, 38, 48, 0.28);
+			border: 1px solid rgba(235, 95, 105, 0.6);
+			color: #ffd4d8;
+			font-size: 12.5px;
+			word-break: break-word;
+		}
+		#retry-btn {
+			display: none;
+			margin: 12px auto 0;
+			padding: 9px 20px;
+			border-radius: 8px;
+			border: 1px solid #f0c36d;
+			background: linear-gradient(180deg, #e0a844, #b97d22);
+			color: #16120a;
+			font-weight: 700;
+			font-size: 13px;
+			cursor: pointer;
+		}
+	</style>
+</head>
+<body>
+	<canvas id="canvas" tabindex="1">เบราว์เซอร์ของคุณไม่รองรับ HTML5 Canvas</canvas>
+	<button id="fs-btn" type="button" title="ขยายเต็มหน้าจอ">⛶ เต็มจอ</button>
+
+	<div id="loader-overlay">
+		<div id="loader-card">
+			<img id="loader-icon" src="icon.png" alt="The box Ro">
+			<h1 id="loader-title">The box Ro</h1>
+			<p id="loader-sub">Survival · เปิดกล่องสมบัติ · เมืองออนไลน์ Prontera</p>
+			<div id="bar-track"><div id="bar-fill"></div></div>
+			<div id="loader-status">กำลังเตรียมเชื่อมต่อเซิร์ฟเวอร์...</div>
+			<div id="loader-error"></div>
+			<button id="retry-btn" onclick="location.reload()">ลองโหลดใหม่อีกครั้ง</button>
+			<div id="loader-tip">ข้อมูลเกมจะถูกจำไว้ในเบราว์เซอร์อัตโนมัติ เข้าเล่นครั้งถัดไปจะโหลดไวขึ้นทันที</div>
+		</div>
+	</div>
+
+	<script src="index.js"></script>
+	<script>
+	(function() {
+		const CACHE_NAME = 'theboxro-web-v' + '1.0.18';
+		const PACKS_CACHE_NAME = 'theboxro-packs-v1';
+		const barFill = document.getElementById('bar-fill');
+		const statusEl = document.getElementById('loader-status');
+		const errEl = document.getElementById('loader-error');
+		const retryBtn = document.getElementById('retry-btn');
+		const overlay = document.getElementById('loader-overlay');
+		const fsBtn = document.getElementById('fs-btn');
+		let gameBooted = false;
+		let manualExitFs = false;
+
+		function isFsActive() {
+			return !!(document.fullscreenElement || document.webkitFullscreenElement || window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches));
+		}
+		function canRequestFs() {
+			const el = document.documentElement;
+			return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled || el.requestFullscreen || el.webkitRequestFullscreen);
+		}
+		function syncFsBtn() {
+			if (!fsBtn) return;
+			fsBtn.style.display = (gameBooted && canRequestFs() && !isFsActive()) ? 'inline-flex' : 'none';
+			setTimeout(function() { window.dispatchEvent(new Event('resize')); }, 60);
+		}
+		window.__midgardSetFullscreen = async function(wantOn) {
+			const el = document.documentElement;
+			try {
+				if (wantOn && !isFsActive()) {
+					manualExitFs = false;
+					if (el.requestFullscreen) {
+						await el.requestFullscreen({ navigationUI: 'hide' });
+					} else if (el.webkitRequestFullscreen) {
+						el.webkitRequestFullscreen();
+					}
+					if (screen.orientation && screen.orientation.lock) {
+						screen.orientation.lock('landscape').catch(function() {});
+					}
+				} else if (!wantOn && isFsActive()) {
+					manualExitFs = true;
+					if (document.exitFullscreen) await document.exitFullscreen();
+					else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+				}
+			} catch (e) {}
+			syncFsBtn();
+		};
+		window.__midgardToggleFullscreen = function() {
+			window.__midgardSetFullscreen(!isFsActive());
+		};
+		if (fsBtn) {
+			fsBtn.addEventListener('click', function(ev) {
+				ev.stopPropagation();
+				window.__midgardSetFullscreen(true);
+			});
+		}
+		document.addEventListener('fullscreenchange', syncFsBtn);
+		document.addEventListener('webkitfullscreenchange', syncFsBtn);
+		window.addEventListener('resize', function() {
+			window.scrollTo(0, 0);
+		});
+		// Auto-enter fullscreen on first tap on mobile/touch browsers so status bar & borders disappear automatically
+		const isTouchDevice = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
+		if (isTouchDevice) {
+			const tryAutoFs = function() {
+				if (!gameBooted || manualExitFs || isFsActive() || !canRequestFs()) return;
+				window.__midgardSetFullscreen(true);
+			};
+			document.addEventListener('touchend', tryAutoFs, { passive: true });
+			document.addEventListener('click', tryAutoFs, { passive: true });
+		}
+
+		let CHUNK_MAP = {};
+		window.__midgardPacks = {};
+		window.__midgardDpr = window.devicePixelRatio || 1;
+		window.__midgardFps = 0;
+
+		function setProgress(pct, msg) {
+			const clamped = Math.max(0, Math.min(100, pct));
+			barFill.style.width = clamped.toFixed(1) + '%';
+			if (msg) statusEl.textContent = msg;
+		}
+
+		function showError(err) {
+			console.error(err);
+			errEl.style.display = 'block';
+			errEl.textContent = 'เกิดข้อผิดพลาดในการโหลด: ' + (err && err.message ? err.message : String(err));
+			retryBtn.style.display = 'inline-block';
+		}
+
+		async function openAssetCache() {
+			try {
+				if ('caches' in window) {
+					const keys = await caches.keys();
+					for (const k of keys) {
+						if (k.startsWith('theboxro-web-') && k !== CACHE_NAME) {
+							caches.delete(k).catch(() => {});
+						}
+					}
+					return await caches.open(CACHE_NAME);
+				}
+			} catch (e) {}
+			return null;
+		}
+
+		async function fetchPartWithProgress(url, cache, onDelta) {
+			if (cache) {
+				try {
+					const hit = await cache.match(url);
+					if (hit && hit.ok) {
+						const buf = await hit.arrayBuffer();
+						if (onDelta) onDelta(buf.byteLength);
+						return new Uint8Array(buf);
+					}
+				} catch (e) {}
+			}
+			const resp = await fetch(url, { credentials: 'same-origin' });
+			if (!resp.ok) throw new Error('HTTP ' + resp.status + ' (' + url + ')');
+
+			if (!resp.body || !resp.body.getReader) {
+				const buf = await resp.arrayBuffer();
+				if (onDelta) onDelta(buf.byteLength);
+				const arr = new Uint8Array(buf);
+				if (cache) {
+					try { await cache.put(url, new Response(arr.slice(0), { status: 200 })); } catch (e) {}
+				}
+				return arr;
+			}
+
+			const reader = resp.body.getReader();
+			const chunks = [];
+			let len = 0;
+			while (true) {
+				const { done, value } = await reader.read();
+				if (done) break;
+				chunks.push(value);
+				len += value.byteLength;
+				if (onDelta) onDelta(value.byteLength);
+			}
+			const out = new Uint8Array(len);
+			let off = 0;
+			for (const c of chunks) {
+				out.set(c, off);
+				off += c.byteLength;
+			}
+			if (cache) {
+				try { await cache.put(url, new Response(out.slice(0), { status: 200 })); } catch (e) {}
+			}
+			return out;
+		}
+
+		async function openPacksCache() {
+			try {
+				if ('caches' in window) {
+					return await caches.open(PACKS_CACHE_NAME);
+				}
+			} catch (e) {}
+			return null;
+		}
+		function resolveChunkList(relOrFullUrl) {
+			try {
+				const u = new URL(relOrFullUrl, document.baseURI);
+				const base = new URL('.', document.baseURI).pathname;
+				let rel = u.pathname.startsWith(base) ? u.pathname.slice(base.length) : u.pathname.replace(/^\//, '');
+				rel = decodeURIComponent(rel);
+				if (CHUNK_MAP[rel] && Array.isArray(CHUNK_MAP[rel])) {
+					return CHUNK_MAP[rel].map(p => new URL(p, document.baseURI).href);
+				}
+			} catch (e) {}
+			return [relOrFullUrl];
+		}
+
+		// Async streaming pack bridge for WebPacks (supports chunked >42MB packs + Cache API)
+		window.__midgardFetchPack = function(id, url, fsPath, expectedBytes) {
+			window.__midgardPacks[id] = { got: 0, done: 0 };
+			(async function() {
+				try {
+					const cache = await openPacksCache();
+					const urls = resolveChunkList(url);
+					if (urls.length === 1) {
+						const arr = await fetchPartWithProgress(urls[0], cache, function(d) {
+							if (window.__midgardPacks[id]) window.__midgardPacks[id].got += d;
+						});
+						window.__midgardEngine.copyToFS(fsPath, arr.buffer);
+					} else {
+						const total = expectedBytes > 0 ? expectedBytes : 0;
+						const bufs = [];
+						let sum = 0;
+						for (const u of urls) {
+							const part = await fetchPartWithProgress(u, cache, function(d) {
+								if (window.__midgardPacks[id]) window.__midgardPacks[id].got += d;
+							});
+							bufs.push(part);
+							sum += part.byteLength;
+						}
+						const merged = new Uint8Array(total > sum ? total : sum);
+						let pos = 0;
+						for (const b of bufs) {
+							merged.set(b, pos);
+							pos += b.byteLength;
+						}
+						window.__midgardEngine.copyToFS(fsPath, merged.buffer);
+					}
+					if (window.__midgardPacks[id]) window.__midgardPacks[id].done = 1;
+				} catch (err) {
+					console.error('WebPacks async fetch failed:', url, err);
+					if (window.__midgardPacks[id]) window.__midgardPacks[id].done = -1;
+				}
+			})();
+		};
+
+		// Synchronous XHR fallback for mount_now (also supports chunked >42MB packs!)
+		window.__midgardSyncFetch = function(url, fsPath) {
+			try {
+				const urls = resolveChunkList(url);
+				const parts = [];
+				let total = 0;
+				for (let k = 0; k < urls.length; k++) {
+					const x = new XMLHttpRequest();
+					x.open('GET', urls[k], false);
+					x.overrideMimeType('text/plain; charset=x-user-defined');
+					x.send();
+					if (x.status !== 200) return 0;
+					const t = x.responseText, n = t.length, a = new Uint8Array(n);
+					for (let i = 0; i < n; i++) a[i] = t.charCodeAt(i) & 255;
+					parts.push(a);
+					total += n;
+				}
+				let finalArr;
+				if (parts.length === 1) {
+					finalArr = parts[0];
+				} else {
+					finalArr = new Uint8Array(total);
+					let off = 0;
+					for (let k = 0; k < parts.length; k++) {
+						finalArr.set(parts[k], off);
+						off += parts[k].byteLength;
+					}
+				}
+				window.__midgardEngine.copyToFS(fsPath, finalArr.buffer);
+				return 1;
+			} catch (e) {
+				console.error('WebPacks sync fetch failed:', url, e);
+				return 0;
+			}
+		};
+
+		async function boot() {
+			const missing = Engine.getMissingFeatures({ threads: false });
+			if (missing.length !== 0) {
+				throw new Error('เบราว์เซอร์ไม่รองรับฟีเจอร์ WebGL2/WASM: ' + missing.join(', '));
+			}
+
+			setProgress(2, 'กำลังอ่านรายการไฟล์เกม...');
+			const manifestResp = await fetch('chunks.json?t=' + Date.now());
+			if (!manifestResp.ok) throw new Error('โหลด chunks.json ไม่สำเร็จ (' + manifestResp.status + ')');
+			CHUNK_MAP = await manifestResp.json();
+
+			const pckParts = CHUNK_MAP['index.pck'] || ['index.pck'];
+			const pckTotal = Number(CHUNK_MAP['index.pck.size'] || 0);
+			const wasmParts = CHUNK_MAP['index.wasm'] || ['index.wasm'];
+			const wasmTotal = Number(CHUNK_MAP['index.wasm.size'] || 0);
+			const grandTotal = pckTotal + wasmTotal;
+			const cache = await openAssetCache();
+
+			let loadedBytes = 0;
+			function reportBootProgress(label) {
+				if (grandTotal > 0) {
+					const mbDone = (loadedBytes / 1048576).toFixed(1);
+					const mbAll  = (grandTotal / 1048576).toFixed(1);
+					const pct = 4 + (loadedBytes / grandTotal) * 88;
+					setProgress(pct, label + ' (' + mbDone + ' / ' + mbAll + ' MB)...');
+				}
+			}
+
+			if (Array.isArray(CHUNK_MAP['index.wasm']) && CHUNK_MAP['index.wasm'].length > 0) {
+				let wasmBuf = wasmTotal > 0 ? new Uint8Array(wasmTotal) : null;
+				const wChunks = [];
+				let wOff = 0;
+				for (let i = 0; i < wasmParts.length; i++) {
+					const partArr = await fetchPartWithProgress(wasmParts[i], cache, function(delta) {
+						loadedBytes += delta;
+						reportBootProgress('กำลังโหลดเอนจิน The box Ro');
+					});
+					if (wasmBuf) { wasmBuf.set(partArr, wOff); } else { wChunks.push(partArr); }
+					wOff += partArr.byteLength;
+				}
+				if (!wasmBuf) {
+					wasmBuf = new Uint8Array(wOff);
+					let o = 0;
+					for (const c of wChunks) { wasmBuf.set(c, o); o += c.byteLength; }
+				}
+				const origFetch = window.fetch.bind(window);
+				window.fetch = function(input, init) {
+					const u = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+					if (wasmBuf && /(?:^|\/)index\.wasm(?:\?|$)/.test(u)) {
+						const body = wasmBuf;
+						wasmBuf = null;
+						return Promise.resolve(new Response(body, {
+							status: 200,
+							headers: { 'Content-Type': 'application/wasm' }
+						}));
+					}
+					return origFetch(input, init);
+				};
+			}
+
+			const engine = new Engine({
+				canvas: document.getElementById('canvas'),
+				executable: 'index',
+				canvasResizePolicy: 2,
+				focusCanvas: true,
+				experimentalVK: true,
+				args: ['--main-pack', 'index.pck']
+			});
+			window.__midgardEngine = engine;
+
+			const engineInitPromise = engine.init('index');
+
+			const assembled = pckTotal > 0 ? new Uint8Array(pckTotal) : null;
+			const fallbackChunks = [];
+			let writeOffset = 0;
+
+			for (let i = 0; i < pckParts.length; i++) {
+				const partUrl = pckParts[i] + '?v=1.0.18';
+				const partArr = await fetchPartWithProgress(partUrl, cache, function(delta) {
+					loadedBytes += delta;
+					reportBootProgress('กำลังโหลดข้อมูลเมือง Prontera');
+				});
+				if (assembled) {
+					assembled.set(partArr, writeOffset);
+					writeOffset += partArr.byteLength;
+				} else {
+					fallbackChunks.push(partArr);
+					writeOffset += partArr.byteLength;
+				}
+			}
+
+			let finalPck = assembled;
+			if (!finalPck) {
+				finalPck = new Uint8Array(writeOffset);
+				let off = 0;
+				for (const c of fallbackChunks) { finalPck.set(c, off); off += c.byteLength; }
+			}
+
+			setProgress(94, 'กำลังเตรียมเริ่มเกม...');
+			await engineInitPromise;
+			await engine.preloadFile(finalPck.buffer, 'index.pck');
+			finalPck = null;
+
+			setProgress(98, 'กำลังเข้าสู่ The box Ro...');
+			await engine.start();
+
+			setProgress(100, 'พร้อมลุย!');
+			gameBooted = true;
+			syncFsBtn();
+			overlay.style.opacity = '0';
+			setTimeout(function() {
+				if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+			}, 380);
+		}
+
+		boot().catch(showError);
+	})();
+	</script>
+</body>
+</html>
